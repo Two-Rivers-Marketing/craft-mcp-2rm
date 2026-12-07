@@ -1,90 +1,39 @@
 # STATE — craft-mcp-2rm
 
-**Updated:** 2026-10-11
-**Status:** Active — `main` is `5aff795` (mcp/sdk ^0.7.1, PR #35 merged, **untagged**); newest tag v1.8.0
+**Updated:** 2026-12-06
+**Status:** Active — `main` is `e1ba92a`; newest tag **v2.1.0** (2026-11-12). 2.x is security-fix-only; the 3.0 rebuild on Craft's native MCP server is planned, nothing of it built.
 
-## Current status
+2RM fork of `stimmt/craft-mcp`: MCP server for Craft with Neo content-builder and Freeform tools. This file is the project's state page (the wiki has no `docs/wiki/STATE.md`; the wiki's own logs call this file `STATE.md`).
 
-2RM fork of `stimmt/craft-mcp` (MCP server for Craft, Neo content-builder + Freeform tools).
-**87 tools, 608 tests (reported by PR #35's run; was 606), phpstan clean.** KCMA runs v1.7.0. mbd is still on v1.5.0 and needs a
-bump + SIGHUP — note v1.7.0 is **breaking** for it (see below).
+## Built and live
 
-### mcp/sdk ^0.7.1 (2026-10-11, PR #35, untagged)
+- **v2.1.0** (tag, `11eb56f`): `mcp-2rm/agents-md --print` and `--vendor-path` ([PR #56](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/56)); `create_block_type` no longer duplicates `sortOrder` on Neo fields with groups ([PR #55](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/55)). Source: `CHANGELOG.md`.
+- **v2.0.2**: `get_config` redacts credentials; `publish_draft` validates the draft as live content ([PR #52](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/52)). The live check that `publish_draft` refuses an invalid draft was **not done before tagging** ([log](docs/wiki/log/2026-11-12-phase-0-spike.md)).
+- **v2.0.1**: `disabledTools`, `enableDangerousTools` and the other restrictions are enforced ([PR #51](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/51)).
+- **v2.0.0** (breaking): handle is `mcp-2rm`, config is `config/mcp-2rm.php`, `mcp/sdk ~0.8.1 || ~0.9.0` ([PR #50](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/50)). Upgrade steps: `docs/installation.md#upgrading-from-1x`.
+- **v1.9.0**: content builder standards convention and `mcp/agents-md` ([PR #41](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/41)).
+- Dependabot version updates removed ([PR #54](https://github.com/Two-Rivers-Marketing/craft-mcp-2rm/pull/54)); #45 and #46 closed ([log](docs/wiki/log/2026-11-12-phase-0-spike.md)).
+- Scan config `.aikido` on `main` (`47e78f7`).
+- **Counts:** last recorded 666 tests at v2.0.2 ([log](docs/wiki/log/2026-11-12-wrap.md)); tool count last recorded as 87 on 2026-10-11. Neither was re-run for this page.
 
-Moves off `mcp/sdk` 0.6.0, which is under PKSA-p9gd-j6gr-6f9t / CVE-2026-53965 (`>=0.5.0,<0.7.1`) and was blocking
-consumer installs under Composer's default security settings. Loading pinned eager; new 4 MiB stdio/HTTP caps.
-Live-verified in a throwaway Craft 5 + Neo site only — **not** on a real consuming site, the
-Freeform/Commerce/Navigation/SEOmatic tools, SIGHUP, or `reload_mcp`. Consumers get it only via a tag or by
-requiring the branch/commit. Detail: [docs/wiki/architecture/mcp-sdk-0-7-upgrade.md](docs/wiki/architecture/mcp-sdk-0-7-upgrade.md).
+## In progress
 
-### v1.7.0 (2026-08-11) — #18 landed, `list_entries` fields opt-in
+- **3.0: register into Craft's native MCP server** (drop own server, `trm_` prefix, user-permission checks). Decision: [decisions/active/2026-11-12-register-into-craft-native-mcp.md](docs/wiki/decisions/active/2026-11-12-register-into-craft-native-mcp.md); plan: [plans/v3-native-mcp-migration.md](docs/wiki/plans/v3-native-mcp-migration.md); spec: issue #53. Phase 0 spike done on slipnot (Craft 5.12.1) — [architecture/craft-native-mcp.md](docs/wiki/architecture/craft-native-mcp.md). Phases 1–6 are open issues #57–#62; no PR open, none merged. Sources disagree on branch: the 2026-11-18 log mentions a checked-out `feat/v3-native-mcp`; `origin` shows no such branch.
+- **Aikido findings:** 10 open, 1 critical, **reported not verified**, nothing triaged ([architecture/aikido-findings.md](docs/wiki/architecture/aikido-findings.md)). Issue #34: `eval` in `src/tools/TinkerTools.php` still open.
 
-- **`get_form` #18 fix finally on `main`** (`d402bd8`). PR #27 was **not merged** — 7 of its 8 commits
-  were already on `main` (branch-timing artifact inflating the diff to 21 files/+1004), so the one
-  real commit `429ae4d` was cherry-picked and the PR closed as superseded. Live-verified on KCMA:
-  `notifications`/`connections`/`spamSettings` all lists, none `null`.
-- **BREAKING: `list_entries` omits custom fields** unless `includeFields: true`. Live-measured
-  **127,605 → 11,448 bytes at `limit=25` (92% smaller)**. `includeFields` is appended, not inserted,
-  so positional callers don't shift. `get_entry` unchanged. This closes the field report's finding #2.
+## Open items
 
-### v1.6.0 / v1.6.1 (2026-08-10) — 12 new tools, live-verified
+- Open issues: #49 schema tools for existing Neo block types; #40 read tool for Neo block trees; #39 malformed nested Matrix/Neo payloads report success but persist nothing.
+- Review findings left open on PR #52 (judgement calls): `liveErrors()` saves the draft but is named like a query; `publish_draft` dry run does not validate; the mutex in `ElementsController::actionApplyDraft()` is not ported; the `user`/`dsn` final-word rule in `src/support/Secrets.php` also redacts keys like `defaultUser`.
+- Report the Neo 5.5.13 `Request::actionSegments` crash (`Field.php:1690`, existing block edited in a draft over stdio); test the plugin's `update_neo_block` in that case.
+- Consumers: KCMA last recorded on v1.7.0 and mbd on v1.5.0 (2026-10-11); **not re-checked since**, and v2.0.0 is breaking for both (handle, config file, route). Source: sections of the 2026-10-11 STATE, now superseded below.
+- Not re-verified since 2026-10-11 (may be stale): `CHANGELOG.md` wording on the 4 MiB stdio cap (discarded with a warning, not "rejected"); PHP 8.3 still named in `docs/installation.md`, `CLAUDE.md`, `.github/workflows/release.yml`; `README.md` calls the repo private; `config.policy.advisories.block: false` in `composer.json`; `enshrined/svg-sanitize` advisories; stdio messages ≥ ~200 KiB fragment; `list_forms` returns an id-keyed object; `parentBlockTypes` param; `entryId` vs `id` params; Matrix/nested-entry writes need `tinker`; stale branch `worktree-issue-18-freeform-getform`.
 
-`create_draft`, `publish_draft`, `list_drafts` (drafts of existing entries only); `get_global_set`;
-`get_user`, `create_user`, `update_user` (no `delete_user` — cascades into content ownership);
-`render_template`; `list_queue_jobs`, `retry_failed_jobs`; `get_seo`, `update_seo` (conditional on
-SEOmatic). All 12 exercised against kcma.ddev.site including write cycles.
+## Next step
 
-v1.6.1 fixed the two defects live testing exposed: an unreachable draft-of-draft guard (`Entry::find()`
-excludes drafts, so the guard was dead code and the error misreported "not found"), and `list_drafts`
-dumping 6.6KB per draft of which 81% was one SEOmatic field (fields now opt-in, 92% smaller).
-
-Detail: [docs/wiki/log/2026-08-10-new-tools-and-live-verification.md](docs/wiki/log/2026-08-10-new-tools-and-live-verification.md).
-
-### v1.5.1 (2026-07-31) — KCMA field report fixes
-
-7 fixes from a real KCMA build session: template resolution across plugin template roots
-(15/22 block types resolve, was 4/22), compact create/update entry responses, ISO-8601 dates,
-`topLevel` on `create_block_type`, `entries`/`users` relation field types, `delete_entry`,
-`tinker` error naming.
-
-## Next steps
-
-- [ ] **Tag a release** carrying the sdk fix, then verify on a real consuming site (KCMA/mbd) incl. SIGHUP + `reload_mcp`.
-- [ ] **`CHANGELOG.md:15` is wrong** — says a stdio message over 4 MiB is "rejected"; it is discarded with a log warning and no reply (only HTTP gives `413`).
-- [ ] **PHP 8.3 still named** though `composer.json` requires `^8.4`: `docs/installation.md:10`, `docs/installation.md:254`, `CLAUDE.md:5`, `.github/workflows/release.yml:25`.
-- [ ] **`README.md:20` calls the repo private**; it is public.
-- [ ] Decide whether to keep `config.policy.advisories.block: false` in `composer.json` (hides the block from this repo's own CI); bump `enshrined/svg-sanitize` in the lock (3 medium advisories).
-- [ ] Stdio messages ≥ ~200 KiB are fragmented into parse errors (pre-existing, old sdk too) — uninvestigated.
-- [ ] **Matrix/nested-entry writes** — the biggest remaining functional gap. Matrix fields accept
-      only scalars; nested content still requires `tinker`.
-- [ ] **Bump mbd to v1.7.0 + SIGHUP.** Nothing since v1.5.0 is verified there, and **v1.7.0 changes
-      `list_entries`' default shape** — check mbd for callers relying on `fields` before updating.
-- [ ] `list_forms` returns `forms` as an **object map keyed by id string**, not an array, unlike every
-      other `list_*` tool. Cost real debugging time twice. Groups with the identifier-consistency item.
-- [ ] `parentBlockTypes` param — deferred from the `topLevel` fix.
-- [ ] Inconsistent identifier params (`entryId` vs `id`) — low priority, breaking.
-- [ ] Composer `no-api` line in install docs.
-- [ ] Delete merged branch `worktree-issue-18-freeform-getform` (PR #27 closed).
-
-## Open questions
-
-- Lazy vs eager element loading for the HTTP transport (eager pinned today) — owner's call; see the sdk 0.7 page.
-- Raise the MCP SDK's `paginationLimit` above the tool count (now 87)? Pagination is correct and
-  compliant clients follow `nextCursor`, so this is consumer ergonomics, not a fix. See
-  [docs/wiki/architecture/mcp-transport.md](docs/wiki/architecture/mcp-transport.md).
-
-## Resolved
-
-- ~~`list_entries` verbosity decision~~ — took the breaking option 2026-08-11, v1.7.0. 92% smaller.
-- ~~Merge PR #27 / land the #18 `get_form` fix~~ — landed 2026-08-11 by cherry-pick; PR closed
-  unmerged (7 of 8 commits were already on `main`).
-- ~~Tag + live-verify the 12 new tools~~ — done 2026-08-10, v1.6.0/v1.6.1.
-- ~~Entry write tools missing from HTTP transport~~ — **no such defect** (2026-08-03). `tools/list`
-  is paginated at 50; all tools are advertised across 2 pages. The original verification issued a
-  single un-paginated request. See
-  [docs/wiki/log/2026-08-03-http-transport-non-bug.md](docs/wiki/log/2026-08-03-http-transport-non-bug.md).
+Slice and build 3.0 Phase 1 (#57) per the plan. Before that, operator calls: confirm the agent-made spec decisions listed in [log/2026-11-12-wrap.md](docs/wiki/log/2026-11-12-wrap.md), and decide whether the Aikido triage (critical `eval`) comes first.
 
 ## Superseded
 
-- *(superseded 2026-10-11)* "Updated 2026-08-11 · Status: Active — v1.7.0 released; #18 landed" and "606 tests" — newest tag is v1.8.0 and `main` is `5aff795` with 608 tests reported; see [docs/wiki/log/2026-10-11-mcp-sdk-advisory-fix.md](docs/wiki/log/2026-10-11-mcp-sdk-advisory-fix.md). v1.8.0 itself has no STATE entry yet.
-- *(superseded 2026-10-11)* "Bump mbd to v1.7.0" — the target is now at least v1.8.0, plus a future tag carrying the sdk fix.
+- *(superseded 2026-12-06)* "Updated 2026-10-11 · `main` is `5aff795` · newest tag v1.8.0 · 87 tools, 608 tests" and the "Tag a release carrying the sdk fix" / "Bump mbd to v1.7.0" next steps — releases v1.9.0 through v2.1.0 shipped since; the sdk fix is in them. Prior detail: [log/2026-10-11-mcp-sdk-advisory-fix.md](docs/wiki/log/2026-10-11-mcp-sdk-advisory-fix.md).
+- Older resolved items (`list_entries` verbosity, PR #27, v1.6.0 tools, HTTP transport non-bug) live in git history of this file and in `docs/wiki/log/`.

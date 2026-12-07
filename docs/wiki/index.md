@@ -2,6 +2,8 @@
 
 Project knowledge wiki for the **craft-mcp-2rm** plugin — the 2RM fork of `stimmt/craft-mcp`. Tracks decisions, architecture gotchas, and the live-QA feature backlog. User-facing product docs live in [`docs/`](../) and are not curated here.
 
+Where the project stands now: [../../STATE.md](../../STATE.md) (repo root; there is no `docs/wiki/STATE.md`).
+
 Read [WIKI-CLAUDE.md](WIKI-CLAUDE.md) before writing to any page.
 
 ## Sections
